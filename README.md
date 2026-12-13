@@ -30,6 +30,3 @@ Las pruebas usan una fecha fija (15 de diciembre de 2026) para que no dependan d
 ## Cuentas de prueba (contraseña `petcare123`)
 - Propietaria: camila@correo.com
 - Proveedor: jorge@correo.com
-
-## Límites
-No hay servidor: la autenticación es simulada y los datos no se comparten entre equipos.

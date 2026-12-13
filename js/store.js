@@ -1,15 +1,15 @@
 // Capa de datos: todo se guarda en localStorage (no hay servidor en este MVP).
-const CLAVE = 'petcare-v1';
-const CLAVE_DEMO = 'petcare123';
-const CATEGORIAS = { vet: 'Veterinaria', pelu: 'Peluquería', paseo: 'Paseo', cuidado: 'Cuidado temporal' };
-const ZONAS = ['Centro', 'Norte', 'Sur', 'Occidente'];
+export const CLAVE = 'petcare-v1';
+export const CLAVE_DEMO = 'petcare123';
+export const CATEGORIAS = { vet: 'Veterinaria', pelu: 'Peluquería', paseo: 'Paseo', cuidado: 'Cuidado temporal' };
+export const ZONAS = ['Centro', 'Norte', 'Sur', 'Occidente'];
 
-const hoy = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
-const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fechaDe = s => new Date(s + 'T12:00:00');
-const sumar = n => { const d = hoy(); d.setDate(d.getDate() + n); return iso(d); };
+export const hoy = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
+export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const fechaDe = s => new Date(s + 'T12:00:00');
+export const sumar = n => { const d = hoy(); d.setDate(d.getDate() + n); return iso(d); };
 
-function semilla() {
+export function semilla() {
   const LS = [1, 2, 3, 4, 5, 6], LV = [1, 2, 3, 4, 5], TODOS = [0, 1, 2, 3, 4, 5, 6];
   const prov = (id, nombre, zona, horario, dias, experiencia) => ({ id, rol: 'proveedor', nombre, zona, horario, dias, experiencia, telefono: '300 000 0000' });
   const usuarios = [
@@ -66,26 +66,26 @@ function semilla() {
   return { usuarios, servicios, mascotas, solicitudes, sesion: null };
 }
 
-let db;
+export let db;
 try { db = JSON.parse(localStorage.getItem(CLAVE)); } catch { db = null; }
 if (!db || !db.usuarios) db = semilla();
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch { /* modo privado: queda en memoria */ } };
-const reiniciar = () => { db = semilla(); guardar(); };
+export const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(db)); } catch { /* modo privado: queda en memoria */ } };
+export const reiniciar = () => { db = semilla(); guardar(); };
 guardar();
 
-const nuevoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const yo = () => db.usuarios.find(u => u.id === db.sesion) || null;
-const usuario = id => db.usuarios.find(u => u.id === id);
-const servicio = id => db.servicios.find(s => s.id === id);
-const mascota = id => db.mascotas.find(m => m.id === id);
+export const nuevoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const yo = () => db.usuarios.find(u => u.id === db.sesion) || null;
+export const usuario = id => db.usuarios.find(u => u.id === id);
+export const servicio = id => db.servicios.find(s => s.id === id);
+export const mascota = id => db.mascotas.find(m => m.id === id);
 
 // Una cita confirmada cuya fecha ya pasó se muestra como completada.
-const estadoDe = s => s.estado === 'confirmada' && s.fecha < iso(hoy()) ? 'completada'
+export const estadoDe = s => s.estado === 'confirmada' && s.fecha < iso(hoy()) ? 'completada'
   : s.estado === 'pendiente' && s.fecha < iso(hoy()) ? 'cancelada' : s.estado;
 
 // Cupos: horas del servicio en los días que atiende el proveedor, sin las ya solicitadas.
-const ocupado = (idServicio, fecha, hora) => db.solicitudes.some(s => s.servicio === idServicio && s.fecha === fecha && s.hora === hora && ['pendiente', 'confirmada'].includes(s.estado));
-function cupos(srv, cuantos = 4) {
+export const ocupado = (idServicio, fecha, hora) => db.solicitudes.some(s => s.servicio === idServicio && s.fecha === fecha && s.hora === hora && ['pendiente', 'confirmada'].includes(s.estado));
+export function cupos(srv, cuantos = 4) {
   const dias = usuario(srv.proveedor).dias || [1, 2, 3, 4, 5, 6];
   const lista = [];
   for (let i = 1; i <= 45 && lista.length < cuantos; i++) {
@@ -97,7 +97,33 @@ function cupos(srv, cuantos = 4) {
   return lista;
 }
 
-async function resumen(texto) {
+export async function resumen(texto) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- Operaciones ---------- */
+export async function autenticar(email, clave) {
+  const x = db.usuarios.find(v => v.email === email.toLowerCase());
+  const ok = x && (x.demo ? clave === CLAVE_DEMO : x.hash === await resumen(x.id + clave));
+  return ok ? x : null;
+}
+// Devuelve el usuario creado, o null si el correo ya tiene cuenta.
+export async function registrar({ rol, nombre, email, clave }) {
+  const correo = email.toLowerCase();
+  if (db.usuarios.some(v => v.email === correo)) return null;
+  const id = nuevoId('u');
+  const u = { id, rol, nombre, email: correo, hash: await resumen(id + clave), ...(rol === 'proveedor' && { dias: [1, 2, 3, 4, 5, 6] }) };
+  db.usuarios.push(u);
+  guardar();
+  return u;
+}
+export function crearSolicitud(idServicio, idDueno, d) {
+  if (!d.fecha) return { error: 'Elige el día de la cita.' };
+  if (!d.hora) return { error: 'Elige la hora de la cita.' };
+  if (ocupado(idServicio, d.fecha, d.hora)) return { error: 'Ese cupo ya se ocupó. Elige otra hora.' };
+  const solicitud = { id: nuevoId('s'), servicio: idServicio, dueno: idDueno, mascota: d.mascota, fecha: d.fecha, hora: d.hora, noches: Number(d.noches || 1), notas: d.notas || '', estado: 'pendiente' };
+  db.solicitudes.push(solicitud);
+  guardar();
+  return { solicitud };
 }

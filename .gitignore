@@ -18,3 +18,8 @@ node_modules/
 
 # Archivos comprimidos
 *.zip
+
+# Resultados de pruebas
+coverage/
+test-results/
+playwright-report/

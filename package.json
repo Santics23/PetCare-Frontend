@@ -1,0 +1,25 @@
+{
+  "name": "petcare-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tests/servidor.js",
+    "test": "vitest run",
+    "test:unitarias": "vitest run tests/unitarias",
+    "test:componentes": "vitest run tests/componentes",
+    "test:funcionales": "playwright test",
+    "test:cobertura": "vitest run --coverage",
+    "test:todo": "vitest run && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/user-event": "^14.6.15",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.2.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  }
+}
